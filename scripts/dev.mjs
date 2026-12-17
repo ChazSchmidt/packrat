@@ -10,6 +10,7 @@ const mime = {
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.png': 'image/png',
   '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8',
   '.json': 'application/json',
@@ -33,7 +34,7 @@ export function createStaticServer({ directory = path.join(root, 'public'), pref
       const url = new URL(req.url, 'http://localhost');
       if (!url.pathname.startsWith(prefix)) throw Error('Not found');
       const relative = decodeURIComponent(url.pathname.slice(prefix.length));
-      const file = path.resolve(directory, relative || 'index.html');
+      const file = path.resolve(directory, relative, /(^|\/)$/.test(relative) ? 'index.html' : '');
       if (
         !file.startsWith(directory + path.sep) ||
         relative.split('/').some((p) => p.startsWith('.'))
@@ -41,7 +42,10 @@ export function createStaticServer({ directory = path.join(root, 'public'), pref
         throw Error('Not found');
       if (!(await stat(file)).isFile()) throw Error('Not found');
       const bytes = await readFile(file);
-      if (path.basename(file) === 'packrat-offline.html') delete headers['Content-Security-Policy'];
+      // Standalone pages carry their own hash-based policy.
+      const page = path.relative(directory, file).split(path.sep).join('/');
+      if (['packrat-offline.html', 'mini/index.html', 'mini/player.html'].includes(page))
+        delete headers['Content-Security-Policy'];
       res.writeHead(200, {
         ...headers,
         'Content-Type': mime[path.extname(file)] || 'application/octet-stream',
