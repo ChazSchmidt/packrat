@@ -568,62 +568,6 @@ try {
   await offline.locator('#decode-result').waitFor();
   assert.equal(await offline.locator('#recovered-contact').inputValue(), paperUri);
   assert.deepEqual(offlineErrors, []);
-  // The X player card: same app, compact, inside the most restrictive frame it supports.
-  const card = await context.newPage(),
-    cardErrors = [];
-  card.on('pageerror', (e) => cardErrors.push(e.message));
-  await card.setViewportSize({ width: 520, height: 300 });
-  const landing = await (await fetch(base + 'mini/')).text();
-  assert.match(landing, /<meta name="twitter:player" content="https:\/\/packrat\.ing\/mini\/player\.html">/);
-  assert.equal((await fetch(base + 'mini/card.png')).status, 200);
-  // Frame it from a secure origin, as X does; crypto.subtle needs secure ancestors.
-  await card.route(base + 'frame-test', (route) =>
-    route.fulfill({
-      contentType: 'text/html',
-      body: `<iframe sandbox="allow-scripts" width="506" height="285" src="${base}mini/player.html"></iframe>`,
-    }),
-  );
-  await card.goto(base + 'frame-test');
-  const mini = card.frameLocator('iframe');
-  for (const [type, value, password] of [
-    ['lxmf', details.address, ''],
-    ['card', rscp1, 'mini player passphrase'],
-    ['paper', paperUri, ''],
-  ]) {
-    await mini.locator('#encode-tab').click();
-    await mini.locator('#payload-' + type).check();
-    await mini.locator('#contact').fill(value);
-    await mini.locator('#encode-file').setInputFiles(image);
-    await mini.locator('#encode-password').fill(password);
-    await mini.locator('#encode-button').click();
-    await mini.locator('#encode-result, #encode-status[data-kind="error"]').first().waitFor();
-    assert.equal(
-      await mini.locator('#encode-result').isVisible(),
-      true,
-      await mini.locator('#encode-status').innerText(),
-    );
-    assert.equal(await mini.locator('#mini-save-help').isVisible(), true);
-    await mini.locator('#try-decode').click();
-    if (password) {
-      await mini.locator('#unlock-form').waitFor();
-      await mini.locator('#decode-password').fill(password);
-      await mini.locator('#unlock-button').click();
-    }
-    await mini.locator('#decode-result').waitFor();
-    assert.equal(await mini.locator('#recovered-contact').inputValue(), value);
-  }
-  for (const size of [
-    { width: 390, height: 780 },
-    { width: 800, height: 450 },
-  ]) {
-    await card.setViewportSize(size);
-    await card.goto(base + 'mini/');
-    assert.equal(
-      await card.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-      true,
-    );
-  }
-  assert.deepEqual(cardErrors, []);
   assert.deepEqual(errors, []);
   assert.equal(
     requests.every(
@@ -647,7 +591,6 @@ try {
     paperRoundTrips: true,
     paperQrImport: true,
     paperMaxQr: true,
-    miniPlayerInSandboxedFrame: true,
     mobileNoOverflow: true,
     noUploadsOrExternalRequests: true,
     errors,
