@@ -21,10 +21,6 @@ If a recovered paper link does not open Ratspeak, copy it and open the app manua
 
 Choose **Download offline app** in the app. Save the HTML file and open it in a modern browser to work without a connection. It includes its scripts, fonts and license notices. Offline copies do not update automatically. Browser clipboard restrictions may require manually copying the selected text.
 
-## X player card
-
-`/mini/` is the same app in a compact layout for X's player card. Share `https://packrat.ing/mini/`; X frames `mini/player.html`. The build generates both pages from the app, plus `public/mini/mini.css` and `mini.js`. Change `miniUrl` in `scripts/build.mjs` for another host.
-
 ## Development
 
 Requires up-to-date Node 24 LTS (minimum 24.22.3) and npm. From a checkout:
